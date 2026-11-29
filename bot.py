@@ -752,7 +752,7 @@ attendance_panel_lock=asyncio.Lock()
 async def attendance_notice(inter,day,rank,amount):
  ch=bot.get_channel(int(os.getenv('ATTENDANCE_CHANNEL_ID','0') or 0))
  if not ch or ch.guild.id!=inter.guild_id:return
- em=discord.Embed(title='✅ 출석 완료',description=f'{inter.user.mention}님이 출석했습니다!',color=discord.Color.green())
+ em=discord.Embed(title='✅ 출석 완료',description=f'{inter.user.display_name}님이 출석했습니다!',color=discord.Color.green())
  em.set_thumbnail(url=inter.user.display_avatar.url)
  em.add_field(name='오늘의 순서',value=f'{rank}등');em.add_field(name='획득 포인트',value=f'+{amount:,}P');em.set_footer(text=day+' · KST')
  await ch.send(embed=em,allowed_mentions=discord.AllowedMentions.none())
