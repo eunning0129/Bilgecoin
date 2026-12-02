@@ -862,6 +862,7 @@ LEGACY_VOICE_PANEL=('음성 활동','시간당 50P · 일일 한도 없음',[('�
 def panel_view(key):
  view=discord.ui.View(timeout=None)
  for i,(label,command) in enumerate((LEGACY_VOICE_PANEL if key=='VOICE_CHANNEL_ID' else PANELS[key])[2]):
+  if key=='EVENT_TICKET_CHANNEL_ID' and label=='이용 안내':i=2
   button=discord.ui.Button(label=label,custom_id=f'bc:{key}:{i}',style=discord.ButtonStyle.success if key=='FEATURE_SHOP_CHANNEL_ID' and label=='관리진 승인' else discord.ButtonStyle.primary)
   async def callback(inter,cmd=command):
    await (cmd.callback if isinstance(cmd,app_commands.Command) else cmd)(inter)
@@ -913,7 +914,8 @@ TICKET_NAME='저티어 내전 신청권'
 PRIZES='🥇 배민 상품권 30,000원\n🥈 배민 상품권 20,000원\n🥉 서사급 롤 스킨\n4등 카페 상품권\n5등 카페 상품권'
 async def ticket_setup():
  await db.executescript("""CREATE TABLE IF NOT EXISTS ticket_ops(id TEXT PRIMARY KEY,guild INTEGER,user INTEGER,product INTEGER,state TEXT);
- CREATE TABLE IF NOT EXISTS event_entries(guild INTEGER,match TEXT,user INTEGER,day TEXT,state TEXT,PRIMARY KEY(guild,match,user));""")
+ CREATE TABLE IF NOT EXISTS event_entries(guild INTEGER,match TEXT,user INTEGER,day TEXT,state TEXT,PRIMARY KEY(guild,match,user));
+ CREATE TABLE IF NOT EXISTS cancelled_events(guild INTEGER,match TEXT,PRIMARY KEY(guild,match));""")
  await db.commit()
 async def ticket_product(g):
  r=await rows('SELECT id FROM products WHERE guild=? AND name=? ORDER BY id LIMIT 1',(g,TICKET_NAME))
@@ -943,7 +945,14 @@ async def ticket_api(req):
  async with lock:
   try:
    await db.execute('BEGIN IMMEDIATE');result={'ok':True}
-   if op in ('use','refund'):
+   if op in ('reserve','reward') and await rows('SELECT 1 FROM cancelled_events WHERE guild=? AND match=?',(g,k)):
+    raise ValueError('취소된 이벤트입니다.')
+   if op=='cancel_event':
+    if await rows("SELECT 1 FROM event_entries WHERE guild=? AND match=? AND state='earned'",(g,k)):
+     raise ValueError('이미 응모권이 지급된 이벤트는 취소할 수 없습니다.')
+    await db.execute('INSERT OR IGNORE INTO cancelled_events VALUES(?,?)',(g,k))
+    await db.execute("UPDATE event_entries SET state='released' WHERE guild=? AND match=? AND state='reserved'",(g,k))
+   elif op in ('use','refund'):
     p=await ticket_product(g);r=await rows('SELECT state,product FROM ticket_ops WHERE id=? AND guild=? AND user=?',(k,g,u))
     if r:p=r[0][1]
     if op=='use' and not r:
@@ -979,7 +988,7 @@ async def event_count(inter):
 async def event_prizes(inter):await reply(inter,PRIZES)
 async def event_guide(inter):await reply(inter,'일반 참가자 경기 완료 시 1장 · 하루 최대 3장 · 자정 초기화 · 팀장 제외 · 자동 응모')
 os.environ.setdefault('EVENT_TICKET_CHANNEL_ID','1577707482447478954')
-PANELS['EVENT_TICKET_CHANNEL_ID']=('💌 여 운 EVENT',PRIZES+'\n\n경기 완료 시 1장 · 하루 최대 3장 · 자동 응모',[('응모권 확인',event_count),('경품 목록',event_prizes),('이용 안내',event_guide)])
+PANELS['EVENT_TICKET_CHANNEL_ID']=('💌 여 운 EVENT',PRIZES+'\n\n경기 완료 시 1장 · 하루 최대 3장 · 자동 응모',[('응모권 확인',event_count),('이용 안내',event_guide)])
 PANELS['FEATURE_SHOP_CHANNEL_ID'][2].append(('저티어 신청권 구매 · 1,500P',ticket_buy))
 
 if __name__=='__main__':asyncio.run(main())
