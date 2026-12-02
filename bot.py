@@ -986,7 +986,7 @@ async def event_count(inter):
  r=await rows("SELECT COUNT(*),COALESCE(SUM(day=?),0) FROM event_entries WHERE guild=? AND user=? AND state='earned'",(day,g,u))
  await reply(inter,f'💌 전체 응모권 {r[0][0]}장\n오늘 {r[0][1]}/3장\n보유 수량만큼 자동 응모')
 async def event_prizes(inter):await reply(inter,PRIZES)
-async def event_guide(inter):await reply(inter,'일반 참가자 경기 완료 시 1장 · 하루 최대 3장 · 자정 초기화 · 팀장 제외 · 자동 응모')
+async def event_guide(inter):await reply(inter,'이벤트 내전 완료 시 1장 지급 · 하루 최대 3장 · 자정에 초기화 · 응모권 소지 시 자동 응모')
 os.environ.setdefault('EVENT_TICKET_CHANNEL_ID','1577707482447478954')
 PANELS['EVENT_TICKET_CHANNEL_ID']=('💌 여 운 EVENT',PRIZES+'\n\n경기 완료 시 1장 · 하루 최대 3장 · 자동 응모',[('응모권 확인',event_count),('이용 안내',event_guide)])
 PANELS['FEATURE_SHOP_CHANNEL_ID'][2].append(('저티어 신청권 구매 · 1,500P',ticket_buy))
