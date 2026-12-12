@@ -552,7 +552,7 @@ async def main():
 
 # 여운 경제 시스템: 기존 테이블을 유지하고 신규 테이블만 추가.
 KST=ZoneInfo('Asia/Seoul')
-MATCH_REWARDS={'legacy':(100,10),'mobashi':(1000,10),'low':(1000,10),'high':(1000,10),'single':(300,10),'twenty':(1000,20)}
+MATCH_REWARDS={'legacy':(100,10),'mobashi':(1000,10),'low':(1000,10),'high':(2000,10),'single':(300,10),'twenty':(1000,20)}
 async def rows(sql,args=()):
  async with db.execute(sql,args) as c:return await c.fetchall()
 async def economy_setup():
